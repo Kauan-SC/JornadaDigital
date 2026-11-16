@@ -16,7 +16,7 @@ export default function LoginForm() {
       await signIn("credentials", {
         email: String(formData.get("email") ?? ""),
         password: String(formData.get("password") ?? ""),
-        callbackUrl: "/dashboard",
+        callbackUrl: "/home",
       });
     }
 
