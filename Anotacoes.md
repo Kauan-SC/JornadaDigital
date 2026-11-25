@@ -15,3 +15,10 @@ Como Fazer a Integração Next.js com Supabase Rápida e Correta (SSR Passo a Pa
 <!-- Rodar projeto -->
 
 - npm run dev
+
+---------------------------------------------------------------------------------
+
+<!-- Bibliotecas de componentes utilizadas -->
+https://www.untitledui.com
+https://mui.com
+

@@ -1,58 +1,78 @@
 "use client";
 
+import { Button, Flex, Heading, Text, TextField } from "@radix-ui/themes";
 import { signIn } from "next-auth/react"
-import { useSearchParams } from "next/navigation";
-import type { FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 
 export default function LoginForm() {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const error = searchParams.get("error");
+  const [loading, setLoading] = useState(false);
+  const [erro, setErro] = useState<string | null>(
+    searchParams.get("error") ? "E-mail ou senha inválidos." : null,
+  );
 
     async function login(e: React.FormEvent<HTMLFormElement>) {
       e.preventDefault();
+      setErro(null);
+      setLoading(true);
 
       const formData = new FormData(e.currentTarget);
 
-      await signIn("credentials", {
+      const res = await signIn("credentials", {
         email: String(formData.get("email") ?? ""),
         password: String(formData.get("password") ?? ""),
-        callbackUrl: "/home",
+        redirect: false,
       });
+
+      setLoading(false);
+      if (!res || res.error) {
+        setErro("E-mail ou senha inválidos.");
+        return;
+      }
+      router.push("/home");
+      router.refresh();
     }
 
   return (
-      <form onSubmit={login} className="bg-gray-300/4 backdrop-blur-md border border-white/30 p-12 rounded-lg w-96 max-w-full flex justify-center items-center flex-col gap-2">
-        <h2 className="font-bold text-xl mb-6 text-white"> Acessar Plataforma </h2>
+    <form
+      onSubmit={login}
+      className="bg-gray-300/4 backdrop-blur-md border border-white/30 p-12 rounded-lg w-96 max-w-full"
+    >
+      <Flex direction="column" align="center" gap="3">
+        <Heading as="h2" size="5" mb="3">
+          Acessar Plataforma
+        </Heading>
 
-        <input
-        name="email"
-        type="email"
-        placeholder="E-mail"
-        required
-        className="input input-primary border border-white/15 text-lg mb-1 pl-2"
+        <TextField.Root
+          name="email"
+          type="email"
+          placeholder="E-mail"
+          required
+          size="3"
+          className="w-full"
         />
 
-        <input
-        name="password"
-        type="password"
-        placeholder="Senha"
-        required
-        className="input input-primary border border-white/15 text-lg mb-4 pl-2"
+        <TextField.Root
+          name="password"
+          type="password"
+          placeholder="Senha"
+          required
+          size="3"
+          className="w-full"
         />
 
-        <button 
-        type="submit"
-        className="btn btn-primary w-full text-white border border-black bg-blue-600"> 
-          Acessar 
-        </button>
+        <Button type="submit" size="3" loading={loading} className="w-full">
+          {loading ? "Entrando..." : "Acessar"}
+        </Button>
 
-        {error === "CredentialsSignIn" && (
-          <div className="text-red-600"> 
-          E-mail ou senha inválidos. 
-          </div>
+        {erro && (
+          <Text role="alert" color="red" size="2">
+            {erro}
+          </Text>
         )}
-      </form>
-
-
+      </Flex>
+    </form>
   );
 }

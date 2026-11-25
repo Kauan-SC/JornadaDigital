@@ -1,4 +1,3 @@
-import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
 import LoginForm from "@/components/LoginForm";
 

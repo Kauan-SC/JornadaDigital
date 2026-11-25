@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Button, Card, Flex, Separator, Text } from "@radix-ui/themes";
 import { formatarTempo } from "@/lib/formatarTempo";
+import { Sidebar } from "@/components/sidebar";
+import Navbar from "@/components/navbar";
 import { registrarPonto, type TipoPonto } from "./actions";
 
 const STORAGE_KEY = "cronometro:v1";
@@ -92,7 +95,7 @@ export default function Home() {
     setVoltas((v) => [...v, acumulado + (Date.now() - inicio)]);
   }, [acumulado, inicio]);
 
-  // Atalhos: Espaço = iniciar/pausar, L = volta
+  // Atalhos: Espaço = iniciar/pausar, A = anotar
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -102,7 +105,7 @@ export default function Home() {
         if (el.closest("button")) return; // o próprio botão já trata
         e.preventDefault();
         alternar();
-      } else if (e.key.toLowerCase() === "l") {
+      } else if (e.key.toLowerCase() === "a") {
         marcarVolta();
       }
     };
@@ -112,83 +115,90 @@ export default function Home() {
 
   const segundos = Math.floor(decorridoMs / 1000);
 
-  const btnBase =
-    "cursor-pointer rounded-lg px-6 py-2.5 font-semibold transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-40";
-
   return (
-    <div className="flex min-h-screen items-center justify-center bg-black p-5">
-      <div className="w-full max-w-md rounded-xl border border-white/30 bg-white/10 p-8 text-white">
-        <p
+    <div className="min-h-screen bg-black">
+      <Sidebar />
+      <div className="lg:ml-64">
+      <Navbar titulo="Ponto" />
+      <main className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center p-5">
+      <Card size="4" className="w-full max-w-md">
+        <Text
+          as="p"
           role="timer"
           aria-live="off"
           aria-label={`Tempo decorrido: ${formatarTempo(segundos)}`}
-          className="text-center font-mono text-6xl tabular-nums text-white"
+          align="center"
+          className="font-mono text-6xl tabular-nums"
         >
           {formatarTempo(segundos)}
-        </p>
+        </Text>
 
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <button
-            type="button"
+        <Flex wrap="wrap" justify="center" gap="3" mt="6">
+          <Button
+            size="3"
             onClick={alternar}
             disabled={salvando}
             aria-keyshortcuts="Space"
-            className={`${btnBase} bg-brand text-black hover:brightness-110`}
           >
             {rodando ? "Pausar trabalho" : segundos > 0 ? "Retomar trabalho" : "Iniciar trabalho"}
-          </button>
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            size="3"
+            variant="outline"
             onClick={marcarVolta}
             disabled={!rodando}
-            aria-keyshortcuts="L"
-            className={`${btnBase} border border-white/40 text-white hover:border-brand hover:text-brand`}
+            aria-keyshortcuts="A"
           >
-            Volta
-          </button>
+            Anotar
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            size="3"
+            variant="outline"
             onClick={finalizar}
             disabled={salvando || (!rodando && segundos === 0)}
-            className={`${btnBase} border border-white/40 text-white hover:border-brand hover:text-brand`}
           >
             Finalizar trabalho
-          </button>
-        </div>
+          </Button>
+        </Flex>
 
-        <p className="mt-4 text-center text-xs text-white/60">
-          Espaço: iniciar/pausar · L: volta
-        </p>
+        <Text as="p" size="1" color="gray" align="center" mt="4">
+          Espaço: iniciar/pausar · A: anotar
+        </Text>
 
         {erro && (
-          <p role="alert" className="mt-3 text-center text-sm text-red-400">
+          <Text as="p" role="alert" size="2" color="red" align="center" mt="3">
             {erro}
-          </p>
+          </Text>
         )}
 
         {voltas.length > 0 && (
-          <ol
-            aria-label="Voltas"
-            className="mt-6 max-h-48 space-y-1 overflow-y-auto border-t border-white/20 pt-4 font-mono text-sm tabular-nums"
-          >
-            {voltas
-              .map((total, i) => ({
-                n: i + 1,
-                total,
-                parcial: total - (voltas[i - 1] ?? 0),
-              }))
-              .reverse()
-              .map(({ n, total, parcial }) => (
-                <li key={n} className="flex justify-between text-white/90">
-                  <span>Volta {n}</span>
-                  <span>+{formatarTempo(parcial / 1000)}</span>
-                  <span>{formatarTempo(total / 1000)}</span>
-                </li>
-              ))}
-          </ol>
+          <>
+            <Separator size="4" my="4" />
+            <ol
+              aria-label="Anotações"
+              className="max-h-48 space-y-1 overflow-y-auto font-mono text-sm tabular-nums"
+            >
+              {voltas
+                .map((total, i) => ({
+                  n: i + 1,
+                  total,
+                  parcial: total - (voltas[i - 1] ?? 0),
+                }))
+                .reverse()
+                .map(({ n, total, parcial }) => (
+                  <li key={n} className="flex justify-between">
+                    <span>Anotação {n}</span>
+                    <span>+{formatarTempo(parcial / 1000)}</span>
+                    <span>{formatarTempo(total / 1000)}</span>
+                  </li>
+                ))}
+            </ol>
+          </>
         )}
+      </Card>
+      </main>
       </div>
     </div>
   );
