@@ -1,41 +1,44 @@
 # Bate Ponto
 
-Sistema web de **controle de ponto eletrônico para empresas**. Colaboradores registram entrada, saída e intervalos pelo navegador, e a empresa acompanha jornadas, horas trabalhadas e inconsistências em um painel central.
+Sistema web de **controle de ponto eletrônico para empresas**. O colaborador registra início, pausa, retomada e fim da jornada pelo navegador, acompanha o tempo trabalhado por dia no dashboard e ainda pode circular por um **escritório 2D** feito com Phaser.
 
 > Projeto desenvolvido como Trabalho Final da disciplina **Processo de Desenvolvimento de Software** (Bacharelado em Sistemas de Informação), usando **Scrum** com gestão no **Jira**.
+
+A documentação completa (requisitos, gestão do projeto, arquitetura e conclusão) está na **Wiki deste repositório**.
 
 ## Funcionalidades
 
 **Implementado**
 
-- [x] Tela de login com e-mail e senha (NextAuth, provider de credenciais)
-- [x] Dashboard protegido: só acessa quem está autenticado
-- [x] Logout
-- [x] Client do Supabase configurado no servidor (SSR)
+- [x] Login com e-mail e senha (NextAuth + Supabase Auth); só entra quem está cadastrado na tabela `Funcionarios`
+- [x] Logout e proteção das páginas internas
+- [x] Registro de ponto com um clique: início, pausa, retomada e fim, com cronômetro
+- [x] Histórico das marcações do colaborador
+- [x] Dashboard com horas trabalhadas hoje, na semana e por dia, dias trabalhados e estado atual
+- [x] Página de perfil: ver dados e alterar e-mail e senha
+- [x] Escritório 2D jogável (mapa feito no Tiled, renderizado com Phaser)
 
-**Planejado** (refinado no backlog do Jira a cada sprint)
+**Não implementado**
 
-- [ ] Registro de ponto: entrada, início/fim de intervalo e saída
-- [ ] Histórico de marcações do colaborador
-- [ ] Cálculo de horas trabalhadas, horas extras e banco de horas
-- [ ] Cadastro de empresas e colaboradores
-- [ ] Perfis de acesso (colaborador e gestor/RH)
-- [ ] Painel do gestor com a jornada da equipe
-- [ ] Relatórios / espelho de ponto para exportação
+- [ ] Colegas online no mapa 2D
+- [ ] Bater ponto interagindo com objetos do escritório 2D
+- [ ] Pontos e conquistas (opcional)
+- [ ] Horas extras, banco de horas, perfil de gestor/RH e espelho de ponto para exportação
 
 ## Stack
 
 | Camada | Tecnologia |
 | --- | --- |
-| Framework | [Next.js 16](https://nextjs.org) (App Router, Turbopack, React Compiler) |
+| Framework | [Next.js 16](https://nextjs.org) (App Router, Server Actions, Turbopack, React Compiler) |
 | UI | React 19, Tailwind CSS 4, daisyUI 5 |
-| Autenticação | [NextAuth](https://next-auth.js.org) |
-| Banco de dados | [Supabase](https://supabase.com) (PostgreSQL) via `@supabase/ssr` |
+| Jogo 2D | [Phaser 4](https://phaser.io) + mapa criado no [Tiled](https://www.mapeditor.org) |
+| Autenticação | [NextAuth](https://next-auth.js.org) (credenciais) validando no Supabase Auth |
+| Banco de dados | [Supabase](https://supabase.com) (PostgreSQL) |
 | Linguagem | TypeScript |
 
 ## Como rodar
 
-**Pré-requisitos:** Node.js 20+ e um projeto criado no Supabase.
+**Pré-requisitos:** Node.js 20+ e um projeto criado no Supabase com as tabelas `Funcionarios` e `Registro_pontos`.
 
 1. Instale as dependências:
 
@@ -43,7 +46,7 @@ Sistema web de **controle de ponto eletrônico para empresas**. Colaboradores re
    npm install
    ```
 
-2. Crie um arquivo `.env` na raiz com as variáveis abaixo:
+2. Crie um arquivo `.env.local` na raiz com as variáveis abaixo:
 
    ```env
    NEXTAUTH_URL=http://localhost:3000
@@ -52,6 +55,7 @@ Sistema web de **controle de ponto eletrônico para empresas**. Colaboradores re
    # Supabase (Project Settings > API)
    NEXT_PUBLIC_SUPABASE_URL=https://<seu-projeto>.supabase.co
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<sua-publishable-key>
+   SUPABASE_SERVICE_ROLE_KEY=<sua-service-role-key>   # só no servidor, nunca expor
    ```
 
    Para gerar o `NEXTAUTH_SECRET`: `openssl rand -base64 32`
@@ -62,15 +66,7 @@ Sistema web de **controle de ponto eletrônico para empresas**. Colaboradores re
    npm run dev
    ```
 
-4. Acesse [http://localhost:3000](http://localhost:3000).
-
-### Usuário de teste
-
-Enquanto o cadastro de usuários não está ligado ao banco, o login aceita um usuário fixo:
-
-| E-mail | Senha |
-| --- | --- |
-| `teste@gmail.com` | `teste123` |
+4. Acesse [http://localhost:3000](http://localhost:3000) e entre com um usuário que exista **no Supabase Auth e na tabela `Funcionarios`** (mesmo e-mail nos dois).
 
 ### Scripts
 
@@ -81,25 +77,53 @@ Enquanto o cadastro de usuários não está ligado ao banco, o login aceita um u
 | `npm run start` | Sobe o build de produção |
 | `npm run lint` | Roda o ESLint |
 
+## Arquitetura
+
+O backend é orientado a objetos e fica em camadas, separado das telas:
+
+```
+Tela (React)  →  Server Action  →  Service  →  Repository  →  Supabase
+                                       ↓
+                                  Jornada (domínio)
+```
+
+| Classe | Camada | Responsabilidade |
+| --- | --- | --- |
+| `Jornada` | Domínio | Conjunto de marcações de um funcionário: estado atual, segundos por dia, resumo do dashboard |
+| `RegistroPontoRepository` | Acesso a dados | Único ponto que conhece a tabela `Registro_pontos` (inserir e listar) |
+| `PontoService` | Serviço | Casos de uso: registrar ponto (validações) e carregar o resumo do dashboard |
+| `ContaService` | Serviço | Casos de uso do perfil: alterar e-mail e senha |
+
+As Server Actions (`actions.ts`) só pegam a sessão do NextAuth e delegam para os serviços.
+
 ## Estrutura
 
 ```
 src/
 ├── app/
-│   ├── api/auth/[...nextauth]/route.ts   # Configuração do NextAuth
-│   ├── dashboard/page.tsx                # Área logada (protegida)
+│   ├── api/auth/[...nextauth]/route.ts   # NextAuth
+│   ├── dashboard/                        # Dashboard com horas por dia
+│   ├── home/                             # Registro de ponto (cronômetro + histórico)
+│   ├── jogo/                             # Escritório 2D
+│   ├── profile/                          # Perfil e troca de e-mail/senha
 │   ├── layout.tsx
-│   └── page.tsx                          # Página inicial / login
+│   └── page.tsx                          # Login
 ├── components/
-│   ├── LoginForm.tsx
-│   └── LogoutButton.tsx
+│   ├── game/                             # Phaser (PhaserGame, MapaScene)
+│   ├── LoginForm.tsx, LogoutButton.tsx
+│   └── navbar.tsx, sidebar.tsx
+├── domain/Jornada.ts                     # Entidade de domínio
+├── server/                               # Services e Repository (backend OO)
 └── lib/
-    └── supabase/server.ts                # Client do Supabase para o servidor
+    ├── auth.ts                           # Configuração do NextAuth
+    ├── pontos.ts, formatarTempo.ts       # Funções puras (datas, horas, formatação)
+    └── supabase/                         # Clients do Supabase (server e admin)
+public/assets/                            # Tilesets e mapa do escritório (Tiled)
 ```
 
 ## Processo de desenvolvimento
 
-O projeto segue Scrum em 4 sprints, com backlog, scrum board e estimativas mantidos no Jira.
+Projeto individual, seguindo Scrum em 4 sprints, com backlog, scrum board e estimativas no Jira.
 
 | Sprint | Período |
 | --- | --- |
@@ -108,4 +132,4 @@ O projeto segue Scrum em 4 sprints, com backlog, scrum board e estimativas manti
 | Sprint 3 | 11/11 – 22/11 |
 | Sprint 4 | 25/11 – 29/11 |
 
-Entrega final e seminário: **02/12**. A documentação completa (requisitos, gestão do projeto, arquitetura e conclusão) fica na **Wiki deste repositório**.
+Entrega final e seminário: **02/12**.

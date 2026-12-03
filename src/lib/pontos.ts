@@ -1,5 +1,7 @@
 export type TipoPonto = "inicio" | "pausa" | "retomada" | "fim";
 
+export const TIPOS_PONTO: TipoPonto[] = ["inicio", "pausa", "retomada", "fim"];
+
 export type RegistroPonto = { tipo: TipoPonto; data_hora: string };
 
 // America/Sao_Paulo não tem horário de verão desde 2019: offset fixo de -3h.
