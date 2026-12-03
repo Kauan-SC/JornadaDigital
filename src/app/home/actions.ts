@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -25,5 +26,7 @@ export async function registrarPonto(
     });
 
   if (error) return { ok: false, erro: "Não foi possível salvar o ponto." };
+  // O dashboard lê desta mesma tabela: força a atualização dele.
+  revalidatePath("/dashboard");
   return { ok: true };
 }

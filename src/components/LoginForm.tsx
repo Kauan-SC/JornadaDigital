@@ -38,37 +38,46 @@ export default function LoginForm() {
   return (
     <form
       onSubmit={login}
-      className="bg-gray-300/4 backdrop-blur-md border border-white/30 p-12 rounded-lg w-96 max-w-full"
+      className="w-96 max-w-full rounded-lg border border-white/20 bg-white/[0.03] p-8 sm:p-12"
     >
-      <Flex direction="column" align="center" gap="3">
-        <Heading as="h2" size="5" mb="3">
-          Acessar Plataforma
+      <Flex direction="column" gap="3">
+        <Heading as="h1" size="5" mb="3" align="center">
+          Acessar plataforma
         </Heading>
 
-        <TextField.Root
-          name="email"
-          type="email"
-          placeholder="E-mail"
-          required
-          size="3"
-          className="w-full"
-        />
+        <label className="flex flex-col gap-1">
+          <Text size="2" weight="medium">
+            E-mail
+          </Text>
+          <TextField.Root
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="voce@empresa.com"
+            required
+            size="3"
+          />
+        </label>
 
-        <TextField.Root
-          name="password"
-          type="password"
-          placeholder="Senha"
-          required
-          size="3"
-          className="w-full"
-        />
+        <label className="flex flex-col gap-1">
+          <Text size="2" weight="medium">
+            Senha
+          </Text>
+          <TextField.Root
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            size="3"
+          />
+        </label>
 
         <Button type="submit" size="3" loading={loading} className="w-full">
           {loading ? "Entrando..." : "Acessar"}
         </Button>
 
         {erro && (
-          <Text role="alert" color="red" size="2">
+          <Text role="alert" color="red" size="2" align="center">
             {erro}
           </Text>
         )}
